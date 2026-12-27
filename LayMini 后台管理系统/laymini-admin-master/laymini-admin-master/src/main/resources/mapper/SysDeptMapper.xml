@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wlf.admin.system.mapper.SysDeptMapper">
+  <resultMap id="BaseResultMap" type="com.wlf.admin.system.domain.SysDept">
+    <!--@mbg.generated-->
+    <!--@Table sys_dept-->
+      <id column="id" property="id"/>
+      <result column="pid" property="pid"/>
+      <result column="dept_no" property="deptNo"/>
+      <result column="name" property="name"/>
+      <result column="status" property="status"/>
+      <result column="sort" property="sort"/>
+      <result column="remark" property="remark"/>
+  </resultMap>
+  <sql id="Base_Column_List">
+      <!--@mbg.generated-->
+      id, pid, dept_no, `name`, sort, remark, `status`
+  </sql>
+
+
+  <select id="recursionTree" resultMap="BaseResultMap">
+      with recursive tree as (select *
+                              from sys_dept
+                              where id = #{id}
+                              union all
+                              select t.*
+                              from sys_dept t
+                                       inner join tree t2 on t.pid = t2.id)
+      select *
+      from tree;
+  </select>
+</mapper>

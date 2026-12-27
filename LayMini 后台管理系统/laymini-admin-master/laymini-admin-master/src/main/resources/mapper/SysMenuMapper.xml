@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wlf.admin.system.mapper.SysMenuMapper">
+  <resultMap id="BaseResultMap" type="com.wlf.admin.system.domain.SysMenu">
+    <!--@mbg.generated-->
+    <!--@Table sys_menu-->
+    <id column="id" property="id"/>
+    <result column="pid" property="pid"/>
+    <result column="name" property="name"/>
+    <result column="menu_icon" property="menuIcon"/>
+    <result column="type" property="type"/>
+    <result column="url" property="url"/>
+    <result column="auth" property="auth"/>
+    <result column="target" property="target"/>
+    <result column="sort" property="sort"/>
+    <result column="remark" property="remark"/>
+    <result column="status" property="status"/>
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, pid, `name`, `type`, menu_icon, url, auth, target, sort, `status`, `remark`
+  </sql>
+</mapper>

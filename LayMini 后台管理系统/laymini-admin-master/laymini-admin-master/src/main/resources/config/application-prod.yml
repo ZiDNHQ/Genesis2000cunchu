@@ -1,0 +1,15 @@
+server:
+  servlet:
+    context-path: /layuiadmin
+  port: 8001
+spring:
+  datasource:
+    username: root
+    password: root
+    url: jdbc:mysql://localhost:3306/layuimini_admin?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&useSSL=false&serverTimezone=Asia/Shanghai
+logging:
+  level:
+    com.wlf.admin: info
+    root: info
+  file:
+    name: ./logs/admin.log

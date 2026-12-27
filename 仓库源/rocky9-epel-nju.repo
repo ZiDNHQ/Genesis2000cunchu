@@ -1,0 +1,5 @@
+[epel-nju]
+name=EPEL 9 - NJU
+baseurl=https://mirror.nju.edu.cn/epel/9/Everything/x86_64/
+enabled=1
+gpgcheck=0

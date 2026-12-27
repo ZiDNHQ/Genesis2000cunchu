@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>今日待办 · 清单</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --primary-soft: #eef2ff;
+      --bg: #f3f4fb;
+      --card: #ffffff;
+      --text: #1f2430;
+      --muted: #8b90a0;
+      --line: #eceef5;
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow: 0 10px 40px rgba(79, 70, 229, 0.10);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #eef2ff 0%, #f3f4fb 40%, #fafbff 100%);
+      color: var(--text);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-top: clamp(24px, 7vh, 64px);
+    }
+
+    /* ---------- Auth screen ---------- */
+    .auth-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px 24px 28px;
+      animation: rise .4s ease both;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+    .brand .logo {
+      width: 60px; height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      box-shadow: 0 8px 20px rgba(79,70,229,.35);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .5px; }
+    .brand p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .tabs {
+      display: flex;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 22px;
+    }
+    .tabs button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 10px 0;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tabs button.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(79,70,229,.12);
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 7px 2px;
+    }
+    .field input {
+      width: 100%;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 15px;
+      color: var(--text);
+      background: #fbfbfe;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      box-shadow: 0 8px 20px rgba(79,70,229,.28);
+      cursor: pointer;
+      transition: transform .12s, box-shadow .2s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn[disabled] { opacity: .6; cursor: not-allowed; }
+
+    .msg {
+      min-height: 18px;
+      margin: 10px 2px 0;
+      font-size: 12.5px;
+      color: var(--danger);
+    }
+
+    /* ---------- Todo screen ---------- */
+    header.bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+    header.bar .title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+    header.bar .title span { color: var(--primary); }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a5b4fc, #6366f1);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .logout {
+      border: 0; background: transparent;
+      color: var(--muted); font-size: 12px;
+      cursor: pointer; padding: 6px;
+    }
+    .logout:hover { color: var(--danger); }
+
+    .todo-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 18px 10px;
+      animation: rise .4s ease both;
+    }
+
+    .entry {
+      display: flex; gap: 10px;
+      margin-bottom: 16px;
+    }
+    .entry input {
+      flex: 1; min-width: 0;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .entry input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+    .entry button {
+      width: 48px; flex: 0 0 48px;
+      border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff; font-size: 26px; font-weight: 300;
+      line-height: 1; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(79,70,229,.28);
+      transition: transform .12s;
+    }
+    .entry button:active { transform: scale(.94); }
+
+    .meta {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0 2px 12px;
+      font-size: 13px;
+    }
+    .count { color: var(--muted); }
+    .count b { color: var(--primary); font-size: 15px; }
+    .filters { display: flex; gap: 6px; }
+    .filters button {
+      border: 0; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .filters button.active { background: var(--primary-soft); color: var(--primary); }
+
+    ul.list { list-style: none; margin: 0; padding: 0; }
+    ul.list li {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 2px;
+      border-top: 1px solid var(--line);
+      animation: fade .25s ease both;
+    }
+    .check {
+      width: 24px; height: 24px; flex: 0 0 24px;
+      border: 2px solid #cbd0e0;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .18s;
+      background: #fff;
+    }
+    .check svg { width: 13px; height: 13px; opacity: 0; transform: scale(.5); transition: all .18s; }
+    li.done .check { background: var(--success); border-color: var(--success); }
+    li.done .check svg { opacity: 1; transform: scale(1); }
+    .text {
+      flex: 1; min-width: 0;
+      font-size: 15px; line-height: 1.45;
+      word-break: break-word;
+      transition: color .18s;
+    }
+    li.done .text { color: var(--muted); text-decoration: line-through; }
+    .del {
+      border: 0; background: transparent;
+      color: #c3c8d6; cursor: pointer;
+      width: 30px; height: 30px; flex: 0 0 30px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .18s;
+    }
+    .del:hover { color: var(--danger); background: #fef2f2; }
+    .del svg { width: 17px; height: 17px; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 42px 10px 46px;
+      font-size: 14px;
+    }
+    .empty .ico { font-size: 34px; display: block; margin-bottom: 10px; opacity: .7; }
+
+    .foot {
+      text-align: center;
+      color: #b0b5c5;
+      font-size: 11px;
+      margin-top: 18px;
+    }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 32px;
+      transform: translate(-50%, 20px);
+      background: rgba(31,36,48,.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 30px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .25s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    @media (max-width: 380px) {
+      .todo-card { padding: 16px 14px 8px; }
+      .auth-card { padding: 26px 20px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- 本地数据层（按用户隔离，存储在浏览器） ----------
+    const USERS_KEY = 'todaytodo_users_v1';
+    const SESSION_KEY = 'todaytodo_session_v1';
+    const tasksKey = (uid) => `todaytodo_tasks_v1_${uid}`;
+
+    function readJSON(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+      catch (e) { return fallback; }
+    }
+    function writeJSON(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+
+    async function hashPassword(password, salt) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password + '|' + salt));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function randomSalt() {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+    function getUsers() { return readJSON(USERS_KEY, []); }
+    function saveUsers(u) { writeJSON(USERS_KEY, u); }
+    function currentUser() {
+      const id = readJSON(SESSION_KEY, null);
+      return id ? getUsers().find(u => u.id === id) || null : null;
+    }
+    function getTasks(uidStr) { return readJSON(tasksKey(uidStr), []); }
+    function saveTasks(uidStr, tasks) { writeJSON(tasksKey(uidStr), tasks); }
+
+    // ---------- 状态 ----------
+    let state = { user: currentUser(), tasks: [], filter: 'all' };
+    if (state.user) state.tasks = getTasks(state.user.id);
+
+    const app = document.getElementById('app');
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+    const esc = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // ---------- 渲染 ----------
+    function render() {
+      state.user ? renderTodo() : renderAuth();
+    }
+
+    function renderAuth() {
+      app.innerHTML = `
+        <div class="auth-card">
+          <div class="brand">
+            <div class="logo">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </div>
+            <h1>今日待办</h1>
+            <p>登录后管理属于你的清单</p>
+          </div>
+          <div class="tabs">
+            <button id="tab-login" class="active" type="button">登录</button>
+            <button id="tab-reg" type="button">注册</button>
+          </div>
+          <form id="auth-form">
+            <div class="field"><label>用户名</label><input id="f-user" autocomplete="username" placeholder="请输入用户名" required /></div>
+            <div class="field"><label>密码</label><input id="f-pass" type="password" autocomplete="current-password" placeholder="至少 4 位" required /></div>
+            <button class="btn" id="auth-submit" type="submit">登录</button>
+            <div class="msg" id="auth-msg"></div>
+          </form>
+        </div>
+        <div class="foot">数据保存在当前浏览器 · 按账号隔离</div>
+      `;
+      let mode = 'login';
+      const form = document.getElementById('auth-form');
+      const msg = document.getElementById('auth-msg');
+      const submit = document.getElementById('auth-submit');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-reg');
+
+      function setMode(m) {
+        mode = m;
+        msg.textContent = '';
+        tabLogin.classList.toggle('active', m === 'login');
+        tabReg.classList.toggle('active', m === 'register');
+        submit.textContent = m === 'login' ? '登录' : '注册并登录';
+        document.getElementById('f-pass').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
+      }
+      tabLogin.onclick = () => setMode('login');
+      tabReg.onclick = () => setMode('register');
+
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('f-user').value.trim();
+        const password = document.getElementById('f-pass').value;
+        msg.textContent = '';
+        if (!username) { msg.textContent = '请输入用户名'; return; }
+        if (password.length < 4) { msg.textContent = '密码至少 4 位'; return; }
+        submit.disabled = true;
+        const users = getUsers();
+        if (mode === 'register') {
+          if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+            msg.textContent = '该用户名已存在，请直接登录'; submit.disabled = false; return;
+          }
+          const salt = randomSalt();
+          const u = { id: uid(), username, salt, hash: await hashPassword(password, salt) };
+          users.push(u); saveUsers(users);
+          writeJSON(SESSION_KEY, u.id);
+          state.user = u; state.tasks = [];
+          submit.disabled = false; render(); toast('注册成功，欢迎使用');
+        } else {
+          const u = users.find(x => x.username.toLowerCase() === username.toLowerCase());
+          if (!u) { msg.textContent = '用户不存在，请先注册'; submit.disabled = false; return; }
+          if (await hashPassword(password, u.salt) !== u.hash) {
+            msg.textContent = '密码错误'; submit.disabled = false; return;
+          }
+          writeJSON(SESSION_KEY, u.id);
+          state.user = u; state.tasks = getTasks(u.id);
+          submit.disabled = false; render(); toast('登录成功');
+        }
+      };
+    }
+
+    function visibleTasks() {
+      if (state.filter === 'active') return state.tasks.filter(t => !t.done);
+      if (state.filter === 'done') return state.tasks.filter(t => t.done);
+      return state.tasks;
+    }
+
+    function renderTodo() {
+      const remaining = state.tasks.filter(t => !t.done).length;
+      const total = state.tasks.length;
+      const list = visibleTasks();
+      const initial = state.user.username.trim().charAt(0).toUpperCase();
+
+      const checkIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
+      const trashIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>`;
+
+      const items = list.map(t => `
+        <li class="${t.done ? 'done' : ''}" data-id="${t.id}">
+          <div class="check" data-act="toggle" role="checkbox" aria-checked="${t.done}">${checkIcon}</div>
+          <div class="text">${esc(t.text)}</div>
+          <button class="del" data-act="delete" aria-label="删除">${trashIcon}</button>
+        </li>
+      `).join('');
+
+      app.innerHTML = `
+        <header class="bar">
+          <div class="title">今日<span>待办</span></div>
+          <div class="user-chip">
+            <div class="avatar">${esc(initial)}</div>
+            <button class="logout" id="logout">退出</button>
+          </div>
+        </header>
+
+        <div class="todo-card">
+          <form class="entry" id="add-form">
+            <input id="task-input" placeholder="今天要做什么？" autocomplete="off" maxlength="200" />
+            <button type="submit" aria-label="添加">+</button>
+          </form>
+          <div class="meta">
+            <div class="count">${total === 0 ? '还没有任务' : remaining === 0 ? '🎉 全部完成！' : '还剩 <b>' + remaining + '</b> 项待完成'}</div>
+            <div class="filters">
+              <button data-filter="all" class="${state.filter === 'all' ? 'active' : ''}">全部</button>
+              <button data-filter="active" class="${state.filter === 'active' ? 'active' : ''}">待办</button>
+              <button data-filter="done" class="${state.filter === 'done' ? 'active' : ''}">已完成</button>
+            </div>
+          </div>
+          <ul class="list" id="list">
+            ${items || `<div class="empty"><span class="ico">📝</span>${state.filter === 'all' ? '添加你的第一个任务吧' : state.filter === 'active' ? '没有待办任务，真棒！' : '还没有已完成的任务'}</div>`}
+          </ul>
+        </div>
+        <div class="foot">共 ${total} 项 · 已完成 ${total - remaining} 项 · 数据保存在浏览器</div>
+      `;
+
+      document.getElementById('logout').onclick = () => {
+        localStorage.removeItem(SESSION_KEY);
+        state.user = null; state.tasks = []; state.filter = 'all';
+        render(); toast('已退出登录');
+      };
+
+      document.getElementById('add-form').onsubmit = (e) => {
+        e.preventDefault();
+        const input = document.getElementById('task-input');
+        const text = input.value.trim();
+        if (!text) { toast('任务内容不能为空'); return; }
+        state.tasks.unshift({ id: uid(), text, done: false, createdAt: Date.now() });
+        saveTasks(state.user.id, state.tasks);
+        input.value = '';
+        render();
+        input.focus();
+      };
+
+      document.querySelectorAll('.filters button').forEach(b =>
+        b.onclick = () => { state.filter = b.dataset.filter; renderTodo(); }
+      );
+
+      document.getElementById('list').addEventListener('click', (e) => {
+        const el = e.target.closest('[data-act]');
+        if (!el) return;
+        const li = el.closest('li');
+        const id = li.dataset.id;
+        if (el.dataset.act === 'toggle') {
+          const t = state.tasks.find(x => x.id === id);
+          if (t) t.done = !t.done;
+        } else if (el.dataset.act === 'delete') {
+          state.tasks = state.tasks.filter(x => x.id !== id);
+          toast('已删除');
+        }
+        saveTasks(state.user.id, state.tasks);
+        renderTodo();
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

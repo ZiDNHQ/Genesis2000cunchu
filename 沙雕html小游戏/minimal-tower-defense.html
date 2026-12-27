@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>极简塔防</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: #0b0b12; color: #e5e7eb;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
+  #app {
+    width: 680px; max-width: 96vw;
+    background: #14141f; border: 1px solid #262636;
+    border-radius: 16px; padding: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .title { font-size: 16px; font-weight: 600; letter-spacing: .5px; }
+  .title span { color: #6b7280; font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .stats { display: flex; gap: 8px; }
+  .stat {
+    background: #1c1c2b; border: 1px solid #262636; border-radius: 8px;
+    padding: 6px 10px; font-size: 13px; display: flex; align-items: center;
+    gap: 6px; font-variant-numeric: tabular-nums;
+  }
+  .stat b { font-weight: 600; }
+  .hearts { color: #f87171; } .gold { color: #fbbf24; } .wave { color: #a78bfa; }
+  #boardWrap {
+    position: relative; border-radius: 10px; overflow: hidden;
+    background: #0f0f19; border: 1px solid #262636;
+  }
+  canvas { display: block; width: 100%; height: auto; cursor: crosshair; }
+  .toolbar { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tower-btn {
+    flex: 1; min-width: 150px;
+    background: #1c1c2b; border: 1px solid #2a2a3c; border-radius: 10px;
+    padding: 10px 12px; color: #e5e7eb; cursor: pointer; text-align: left;
+    transition: .15s;
+  }
+  .tower-btn:hover { border-color: #3a3a52; }
+  .tower-btn.active { border-color: var(--c); background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px var(--c); }
+  .tower-btn.cant { opacity: .5; }
+  .tower-btn .name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .tower-btn .dot { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+  .tower-btn .num { margin-left: auto; color: #5b5b70; font-weight: 400; }
+  .tower-btn .desc { font-size: 11px; color: #8b8ba0; margin-top: 4px; }
+  .tower-btn .cost { font-size: 11px; color: #fbbf24; margin-top: 3px; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .act {
+    background: #1c1c2b; border: 1px solid #2a2a3c; color: #cbd5e1;
+    border-radius: 8px; padding: 8px 14px; font-size: 12px; cursor: pointer; transition: .15s;
+  }
+  .act:hover:not(:disabled) { border-color: #3a3a52; color: #fff; }
+  .act:disabled { opacity: .4; cursor: default; }
+  .act.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .act.primary:hover:not(:disabled) { background: #4338ca; }
+  .hint { font-size: 11px; color: #5b5b70; margin-top: 10px; text-align: center; line-height: 1.9; }
+  .key { display: inline-block; background: #262636; border: 1px solid #3a3a52; border-radius: 4px; padding: 0 5px; font-size: 11px; color: #cbd5e1; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+    background: rgba(11,11,18,.87); backdrop-filter: blur(3px); text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+  .overlay p { font-size: 13px; color: #9ca3af; max-width: 360px; line-height: 1.8; }
+  .big-btn {
+    margin-top: 6px; background: #4f46e5; color: #fff; border: none;
+    border-radius: 10px; padding: 11px 28px; font-size: 14px; cursor: pointer;
+  }
+  .big-btn:hover { background: #4338ca; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">极简塔防 <span>MINIMAL TD</span></div>
+    <div class="stats">
+      <div class="stat hearts">♥ <b id="lives">20</b></div>
+      <div class="stat gold">● <b id="gold">200</b></div>
+      <div class="stat wave">≋ <b id="wave">0</b></div>
+    </div>
+  </header>
+  <div id="boardWrap">
+    <canvas id="game" width="640" height="400"></canvas>
+    <div class="overlay" id="startOverlay">
+      <h1>极简塔防</h1>
+      <p>在空地放置防御塔，阻止敌人沿路径抵达终点。每一波都会更强——你能撑到第几波？</p>
+      <button class="big-btn" id="startBtn">开始游戏</button>
+    </div>
+    <div class="overlay hidden" id="endOverlay">
+      <h1 id="endTitle">游戏结束</h1>
+      <p id="endText"></p>
+      <button class="big-btn" id="restartBtn">再来一局</button>
+    </div>
+  </div>
+  <div class="toolbar" id="toolbar"></div>
+  <div class="actions">
+    <button class="act primary" id="nextWave">下一波 →</button>
+    <button class="act" id="speedBtn">速度 1×</button>
+    <button class="act" id="pauseBtn">暂停</button>
+  </div>
+  <div class="hint">
+    点击空地放塔 · 右键出售（返还 60%）· 数字键 <span class="key">1</span><span class="key">2</span><span class="key">3</span> 切换塔 · 空格 暂停
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const CELL = 40, COLS = 16, ROWS = 10;
+const W = COLS * CELL, H = ROWS * CELL;
+
+// ---------- 路径 ----------
+const pathCells = [];
+function line(x1, y1, x2, y2) {
+  const dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+  let x = x1, y = y1;
+  pathCells.push({ x, y });
+  while (x !== x2 || y !== y2) { x += dx; y += dy; pathCells.push({ x, y }); }
+}
+line(0, 1, 14, 1);
+line(14, 1, 14, 4);
+line(14, 4, 1, 4);
+line(1, 4, 1, 7);
+line(1, 7, 14, 7);
+line(14, 7, 14, 9);
+const pathSet = new Set(pathCells.map(c => c.x + ',' + c.y));
+const waypoints = pathCells.map(c => ({ x: c.x * CELL + CELL / 2, y: c.y * CELL + CELL / 2 }));
+
+// ---------- 塔配置 ----------
+const TOWERS = {
+  basic:  { name: '基础塔', cost: 50, range: 95,  dmg: 22, cd: 0.60, color: '#4ade80', desc: '均衡 · 性价比高' },
+  sniper: { name: '狙击塔', cost: 90, range: 175, dmg: 70, cd: 1.50, color: '#60a5fa', desc: '超远射程 · 重击' },
+  rapid:  { name: '速射塔', cost: 70, range: 85,  dmg: 9,  cd: 0.14, color: '#fbbf24', desc: '近程 · 疯狂输出' }
+};
+const towerKeys = Object.keys(TOWERS);
+
+// ---------- 游戏状态 ----------
+let G;
+function newGame() {
+  G = {
+    lives: 20, gold: 200, wave: 0, kills: 0,
+    enemies: [], towers: [], bullets: [], effects: [],
+    spawnQueue: [], spawnTimer: 0,
+    betweenWaves: true, waveTimer: 3,
+    gameOver: false, paused: false, speed: 1,
+    selected: 'basic', started: false, hover: null
+  };
+  document.getElementById('pauseBtn').textContent = '暂停';
+  document.getElementById('speedBtn').textContent = '速度 1×';
+  updateUI();
+}
+
+function startWave(manual) {
+  if (!G.started || G.gameOver || !G.betweenWaves) return;
+  G.wave++;
+  const count = 6 + G.wave * 2;
+  const hp = Math.round(28 + G.wave * 10 + G.wave * G.wave * 1.2);
+  const speed = 42 + Math.min(G.wave * 2, 40);
+  const reward = 8 + Math.floor(G.wave / 2);
+  G.spawnQueue = Array.from({ length: count }, () => ({ hp, speed, reward }));
+  G.spawnTimer = 0;
+  G.betweenWaves = false;
+  if (manual) G.gold += 10 + G.wave * 2;
+  updateUI();
+}
+
+function onKill(e) {
+  G.kills++;
+  G.gold += e.reward;
+  G.effects.push(new Burst(e.x, e.y, '#fb7185'));
+  updateUI();
+}
+
+function endGame() {
+  G.gameOver = true;
+  document.getElementById('endTitle').textContent = '游戏结束';
+  document.getElementById('endText').textContent =
+    `你守住了 ${G.wave} 波，击败 ${G.kills} 个敌人。再来挑战更高纪录吧。`;
+  document.getElementById('endOverlay').classList.remove('hidden');
+}
+
+function update(dt) {
+  if (G.gameOver || G.paused || !G.started) return;
+
+  if (G.betweenWaves) {
+    G.waveTimer -= dt;
+    if (G.waveTimer <= 0) startWave(false);
+  } else {
+    if (G.spawnQueue.length) {
+      G.spawnTimer -= dt;
+      if (G.spawnTimer <= 0) {
+        const s = G.spawnQueue.shift();
+        G.enemies.push(new Enemy(s.hp, s.speed, s.reward));
+        G.spawnTimer = 0.75;
+      }
+    } else if (G.enemies.length === 0) {
+      G.betweenWaves = true;
+      G.waveTimer = 5;
+      G.gold += 20 + G.wave * 3;
+      updateUI();
+    }
+  }
+
+  for (const e of G.enemies) e.update(dt);
+  for (const e of G.enemies) {
+    if (e.reachedEnd && !e.dead) {
+      e.dead = true;
+      G.lives--;
+      updateUI();
+      if (G.lives <= 0) { endGame(); break; }
+    }
+  }
+  for (const t of G.towers) t.update(dt);
+  for (const b of G.bullets) b.update(dt);
+  for (const fx of G.effects) fx.update(dt);
+
+  G.enemies = G.enemies.filter(e => !e.dead);
+  G.bullets = G.bullets.filter(b => !b.dead);
+  G.effects = G.effects.filter(f => !f.dead);
+}
+
+// ---------- 实体 ----------
+class Enemy {
+  constructor(hp, speed, reward) {
+    this.x = waypoints[0].x; this.y = waypoints[0].y;
+    this.target = 1; this.hp = hp; this.maxHp = hp;
+    this.speed = speed; this.reward = reward;
+    this.dead = false; this.reachedEnd = false;
+  }
+  update(dt) {
+    if (this.target >= waypoints.length) { this.reachedEnd = true; return; }
+    const t = waypoints[this.target];
+    const dx = t.x - this.x, dy = t.y - this.y;
+    const d = Math.hypot(dx, dy), m = this.speed * dt;
+    if (d <= m) {
+      this.x = t.x; this.y = t.y; this.target++;
+      if (this.target >= waypoints.length) this.reachedEnd = true;
+    } else { this.x += dx / d * m; this.y += dy / d * m; }
+  }
+}
+
+class Tower {
+  constructor(col, row, type) {
+    this.col = col; this.row = row; this.type = type;
+    this.x = col * CELL + CELL / 2; this.y = row * CELL + CELL / 2;
+    this.cd = Math.random() * 0.2; this.angle = -Math.PI / 2;
+  }
+  update(dt) {
+    const cfg = TOWERS[this.type];
+    this.cd -= dt;
+    let best = null, prog = -1;
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (Math.hypot(e.x - this.x, e.y - this.y) <= cfg.range && e.target > prog) {
+        prog = e.target; best = e;
+      }
+    }
+    if (best) this.angle = Math.atan2(best.y - this.y, best.x - this.x);
+    if (this.cd <= 0 && best) {
+      this.cd = cfg.cd;
+      G.bullets.push(new Bullet(this.x, this.y, best, cfg.dmg, cfg.color));
+      G.effects.push(new Muzzle(this.x, this.y, cfg.color));
+    }
+  }
+}
+
+class Bullet {
+  constructor(x, y, target, dmg, color) {
+    this.x = x; this.y = y; this.target = target;
+    this.dmg = dmg; this.color = color; this.speed = 320; this.dead = false;
+  }
+  update(dt) {
+    if (this.target.dead || this.target.reachedEnd) { this.dead = true; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const d = Math.hypot(dx, dy), m = this.speed * dt;
+    if (d <= m) {
+      this.target.hp -= this.dmg;
+      if (this.target.hp <= 0 && !this.target.dead) {
+        this.target.dead = true;
+        onKill(this.target);
+      }
+      this.dead = true;
+    } else { this.x += dx / d * m; this.y += dy / d * m; }
+  }
+}
+
+class Muzzle {
+  constructor(x, y, c) { this.x = x; this.y = y; this.c = c; this.life = 0.12; this.max = 0.12; this.dead = false; }
+  update(dt) { this.life -= dt; if (this.life <= 0) this.dead = true; }
+}
+class Burst {
+  constructor(x, y, c) {
+    this.x = x; this.y = y; this.c = c; this.life = 0.35; this.max = 0.35; this.dead = false;
+    this.particles = [];
+    for (let i = 0; i < 7; i++) {
+      const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 60;
+      this.particles.push({ x: 0, y: 0, vx: Math.cos(a) * s, vy: Math.sin(a) * s });
+    }
+  }
+  update(dt) {
+    this.life -= dt;
+    for (const q of this.particles) { q.x += q.vx * dt; q.y += q.vy * dt; }
+    if (this.life <= 0) this.dead = true;
+  }
+}
+
+// ---------- 绘制 ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function draw() {
+  ctx.fillStyle = '#0f0f19';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#1b1b2a'; ctx.lineWidth = 1;
+  for (let c = 0; c <= COLS; c++) { ctx.beginPath(); ctx.moveTo(c * CELL + .5, 0); ctx.lineTo(c * CELL + .5, H); ctx.stroke(); }
+  for (let r = 0; r <= ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * CELL + .5); ctx.lineTo(W, r * CELL + .5); ctx.stroke(); }
+
+  ctx.fillStyle = '#232338';
+  for (const c of pathCells) { roundRect(c.x * CELL + 2, c.y * CELL + 2, CELL - 4, CELL - 4, 6); ctx.fill(); }
+
+  const s = waypoints[0], e = waypoints[waypoints.length - 1];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '600 11px system-ui';
+  ctx.fillStyle = '#4ade80'; ctx.fillText('入口', s.x, s.y);
+  ctx.fillStyle = '#f87171'; ctx.fillText('终点', e.x, e.y);
+
+  if (G.hover && G.started && !G.gameOver) {
+    const { col, row } = G.hover;
+    if (!pathSet.has(col + ',' + row) && !G.towers.some(t => t.col === col && t.row === row)) {
+      const cfg = TOWERS[G.selected];
+      ctx.globalAlpha = .13; ctx.fillStyle = cfg.color;
+      roundRect(col * CELL + 2, row * CELL + 2, CELL - 4, CELL - 4, 6); ctx.fill();
+      ctx.globalAlpha = .6; ctx.strokeStyle = cfg.color; ctx.lineWidth = 2;
+      roundRect(col * CELL + 2, row * CELL + 2, CELL - 4, CELL - 4, 6); ctx.stroke();
+      ctx.globalAlpha = .22; ctx.beginPath();
+      ctx.arc(col * CELL + CELL / 2, row * CELL + CELL / 2, cfg.range, 0, Math.PI * 2);
+      ctx.strokeStyle = cfg.color; ctx.lineWidth = 1; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  for (const t of G.towers) {
+    const cfg = TOWERS[t.type], x = t.col * CELL, y = t.row * CELL;
+    ctx.fillStyle = '#2a2a3d';
+    roundRect(x + 4, y + 4, CELL - 8, CELL - 8, 7); ctx.fill();
+    ctx.strokeStyle = cfg.color; ctx.lineWidth = 2;
+    roundRect(x + 4, y + 4, CELL - 8, CELL - 8, 7); ctx.stroke();
+    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.angle);
+    ctx.fillStyle = cfg.color; roundRect(0, -3, 13, 6, 3); ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(t.x, t.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.color; ctx.fill();
+  }
+
+  for (const e of G.enemies) {
+    ctx.beginPath(); ctx.arc(e.x, e.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#fb7185'; ctx.fill();
+    ctx.strokeStyle = '#7f1d2e'; ctx.lineWidth = 2; ctx.stroke();
+    const bw = 20, bh = 3, ratio = Math.max(0, e.hp / e.maxHp);
+    ctx.fillStyle = '#3f3f52'; ctx.fillRect(e.x - bw / 2, e.y - 16, bw, bh);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(e.x - bw / 2, e.y - 16, bw * ratio, bh);
+  }
+
+  for (const b of G.bullets) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = b.color; ctx.fill();
+  }
+
+  for (const fx of G.effects) {
+    const a = Math.max(0, fx.life / fx.max);
+    ctx.globalAlpha = a;
+    if (fx instanceof Muzzle) {
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, 10, 0, Math.PI * 2);
+      ctx.fillStyle = fx.c; ctx.fill();
+    } else {
+      for (const q of fx.particles) {
+        ctx.beginPath(); ctx.arc(fx.x + q.x, fx.y + q.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = fx.c; ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (G.betweenWaves && G.started && !G.gameOver) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#a78bfa'; ctx.font = '600 14px system-ui';
+    ctx.fillText('第 ' + (G.wave + 1) + ' 波 · ' + Math.ceil(G.waveTimer) + 's 后开始', W / 2, 26);
+  }
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const toolbar = $('toolbar');
+towerKeys.forEach((k, i) => {
+  const cfg = TOWERS[k];
+  const btn = document.createElement('button');
+  btn.className = 'tower-btn';
+  btn.dataset.key = k;
+  btn.style.setProperty('--c', cfg.color);
+  btn.innerHTML = '<div class="name"><span class="dot"></span>' + cfg.name +
+    '<span class="num">' + (i + 1) + '</span></div>' +
+    '<div class="desc">' + cfg.desc + '</div>' +
+    '<div class="cost">● ' + cfg.cost + ' · 伤害 ' + cfg.dmg + ' · 射程 ' + cfg.range + '</div>';
+  btn.onclick = () => { G.selected = k; updateUI(); };
+  toolbar.appendChild(btn);
+});
+
+function updateUI() {
+  $('lives').textContent = Math.max(0, G.lives);
+  $('gold').textContent = G.gold;
+  $('wave').textContent = G.wave;
+  document.querySelectorAll('.tower-btn').forEach(btn => {
+    const k = btn.dataset.key;
+    btn.classList.toggle('active', k === G.selected);
+    btn.classList.toggle('cant', G.gold < TOWERS[k].cost);
+  });
+  $('nextWave').disabled = !G.betweenWaves || G.gameOver || !G.started;
+}
+
+function flashGold() {
+  const el = $('gold');
+  el.style.color = '#f87171';
+  setTimeout(() => { el.style.color = ''; }, 300);
+}
+
+function gridPos(ev) {
+  const r = canvas.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * (W / r.width);
+  const y = (ev.clientY - r.top) * (H / r.height);
+  return { col: Math.floor(x / CELL), row: Math.floor(y / CELL) };
+}
+
+canvas.addEventListener('mousemove', ev => { G.hover = gridPos(ev); });
+canvas.addEventListener('mouseleave', () => { G.hover = null; });
+canvas.addEventListener('click', ev => {
+  if (!G.started || G.gameOver || G.paused) return;
+  const { col, row } = gridPos(ev);
+  if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+  if (pathSet.has(col + ',' + row)) return;
+  if (G.towers.some(t => t.col === col && t.row === row)) return;
+  const cfg = TOWERS[G.selected];
+  if (G.gold < cfg.cost) { flashGold(); return; }
+  G.gold -= cfg.cost;
+  G.towers.push(new Tower(col, row, G.selected));
+  updateUI();
+});
+canvas.addEventListener('contextmenu', ev => {
+  ev.preventDefault();
+  if (!G.started || G.gameOver) return;
+  const { col, row } = gridPos(ev);
+  const idx = G.towers.findIndex(t => t.col === col && t.row === row);
+  if (idx >= 0) {
+    G.gold += Math.floor(TOWERS[G.towers[idx].type].cost * 0.6);
+    G.towers.splice(idx, 1);
+    updateUI();
+  }
+});
+
+$('startBtn').onclick = () => { $('startOverlay').classList.add('hidden'); G.started = true; updateUI(); };
+$('restartBtn').onclick = () => { $('endOverlay').classList.add('hidden'); newGame(); G.started = true; updateUI(); };
+$('nextWave').onclick = () => startWave(true);
+$('speedBtn').onclick = () => {
+  G.speed = G.speed === 1 ? 2 : 1;
+  $('speedBtn').textContent = '速度 ' + G.speed + '×';
+};
+function togglePause() {
+  if (!G.started || G.gameOver) return;
+  G.paused = !G.paused;
+  $('pauseBtn').textContent = G.paused ? '继续' : '暂停';
+}
+$('pauseBtn').onclick = togglePause;
+document.addEventListener('keydown', ev => {
+  if (ev.key === ' ') { ev.preventDefault(); togglePause(); }
+  if (ev.key >= '1' && ev.key <= '3') { G.selected = towerKeys[+ev.key - 1]; updateUI(); }
+});
+
+// ---------- 主循环 ----------
+let last = 0;
+function frame(t) {
+  if (!last) last = t;
+  let dt = (t - last) / 1000;
+  last = t;
+  dt = Math.min(dt, 0.05);
+  update(dt * G.speed);
+  draw();
+  requestAnimationFrame(frame);
+}
+newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+mvn install:install-file -DgroupId=com.pdd -DartifactId=pop.sdk  -Dversion=1.19.70-all -Dpackaging=jar -Dfile=haoniu-admin\lib\pop-sdk-1.19.70-all.jar

@@ -1,0 +1,27 @@
+[rocky98-baseos]
+name=Rocky Linux 9.8 - BaseOS - NJU
+baseurl=https://mirror.nju.edu.cn/rocky-vault/9.8/BaseOS/x86_64/os/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9
+
+[rocky98-appstream]
+name=Rocky Linux 9.8 - AppStream - NJU
+baseurl=https://mirror.nju.edu.cn/rocky-vault/9.8/AppStream/x86_64/os/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9
+
+[rocky98-crb]
+name=Rocky Linux 9.8 - CRB - NJU
+baseurl=https://mirror.nju.edu.cn/rocky-vault/9.8/CRB/x86_64/os/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9
+
+[rocky98-extras]
+name=Rocky Linux 9.8 - Extras - NJU
+baseurl=https://mirror.nju.edu.cn/rocky-vault/9.8/extras/x86_64/os/
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9

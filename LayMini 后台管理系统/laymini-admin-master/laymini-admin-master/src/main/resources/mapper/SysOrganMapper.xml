@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wlf.admin.system.mapper.SysOrganMapper">
+  <resultMap id="BaseResultMap" type="com.wlf.admin.system.domain.SysOrgan">
+    <!--@mbg.generated-->
+    <!--@Table sys_organ-->
+    <id column="id" property="id"/>
+    <result column="pid" property="pid"/>
+    <result column="organ_no" property="organNo"/>
+    <result column="name" property="name"/>
+    <result column="status" property="status"/>
+    <result column="sort" property="sort"/>
+    <result column="remark" property="remark"/>
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, pid, organ_no, `name`, sort, remark, `status`
+  </sql>
+
+
+  <select id="recursionTree" resultMap="BaseResultMap">
+    with recursive tree as (
+      select *  from sys_organ  where id = #{id}
+      union all
+      select t.* from sys_organ t
+                        inner join tree t2 on t.pid  = t2.id
+    )
+    select * from tree;
+  </select>
+</mapper>

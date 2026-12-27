@@ -1,0 +1,10 @@
+[#ftl]
+[#-- @implicitly included --]
+[#-- @ftlvariable name="dateUtil" type="cn.hutool.core.date.DateUtil.static" --]
+[#-- @ftlvariable name="stpUtil" type="cn.dev33.satoken.stp.StpUtil.static" --]
+[#--说明，此文件主要用于IDEA代码提示，存在或不存在不影响实际功能--]
+
+[#-- @ftlvariable name="request" type="jakarta.servlet.http.HttpServletRequest" --]
+[#-- @ftlvariable name="sysConfig" type="com.wlf.admin.common.config.SysConfig" --]
+[#--权限校验函数，返回布尔值，true有权限，false无权限，一般结合if标签使用--]
+[#function hasPerm perm][/#function]

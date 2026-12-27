@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wlf.admin.system.mapper.SysUserMapper">
+  <resultMap id="BaseResultMap" type="com.wlf.admin.system.domain.SysUser">
+    <!--@mbg.generated-->
+    <!--@Table sys_user-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="name" jdbcType="VARCHAR" property="name" />
+    <result column="login_no" jdbcType="VARCHAR" property="loginNo" />
+    <result column="pssswd" jdbcType="VARCHAR" property="pssswd" />
+    <result column="change_time" jdbcType="TIMESTAMP" property="changeTime" />
+    <result column="login_fail_count" jdbcType="VARCHAR" property="loginFailCount" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `name`, login_no, pssswd, change_time, login_fail_count
+  </sql>
+</mapper>
